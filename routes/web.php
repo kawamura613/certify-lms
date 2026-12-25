@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminQaBoardController;
+use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CertificationCatalogController;
@@ -24,7 +26,10 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\QaBoardController;
+use App\Http\Controllers\QaReplyController;
 use App\Http\Controllers\QuestionCategoryController;
 use App\Http\Controllers\QuizHistoryController;
 use App\Http\Controllers\QuizStatsController;
@@ -466,6 +471,53 @@ Route::middleware(['auth', 'role:student', 'active-learning'])->prefix('meeting-
     Route::get('history', [MeetingQuotaHistoryController::class, 'index'])->name('history');
 });
 
+// ============================================================
+// 受講生・コーチ共有 — 質問掲示板 (Q&A)
+// ============================================================
+Route::middleware(['auth', 'role:student,coach', 'active-learning'])
+    ->prefix('qa-board')
+    ->name('qa-board.')
+    ->group(function () {
+        Route::get('/', [QaBoardController::class, 'index'])->name('index');
+        Route::get('create', [QaBoardController::class, 'create'])->name('create');
+        Route::post('/', [QaBoardController::class, 'store'])->name('store');
+        Route::get('{thread}', [QaBoardController::class, 'show'])->name('show');
+        Route::get('{thread}/edit', [QaBoardController::class, 'edit'])->name('edit');
+        Route::patch('{thread}', [QaBoardController::class, 'update'])->name('update');
+        Route::delete('{thread}', [QaBoardController::class, 'destroy'])->name('destroy');
+        Route::post('{thread}/resolve', [QaBoardController::class, 'resolve'])->name('resolve');
+        Route::post('{thread}/unresolve', [QaBoardController::class, 'unresolve'])->name('unresolve');
+
+        Route::post('{thread}/replies', [QaReplyController::class, 'store'])->name('replies.store');
+        Route::get('{thread}/replies/{reply}/edit', [QaReplyController::class, 'edit'])->name('replies.edit');
+        Route::patch('{thread}/replies/{reply}', [QaReplyController::class, 'update'])->name('replies.update');
+        Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 管理者専用 — 質問掲示板モデレーション
+// ============================================================
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/qa-board')
+    ->name('admin.qa-board.')
+    ->group(function () {
+        Route::get('/', [AdminQaBoardController::class, 'index'])->name('index');
+        Route::get('{thread}', [AdminQaBoardController::class, 'show'])->name('show');
+        Route::delete('{thread}', [AdminQaBoardController::class, 'destroy'])->name('destroy');
+        Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 受講生・コーチ共有 — 通知一覧 / 既読化
+// ============================================================
+Route::middleware(['auth', 'role:student,coach'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
+        Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+    });
 // ============================================================
 // 開発専用: 共通コンポーネントショーケース(APP_ENV=local のみ表示)
 // ============================================================
