@@ -13,10 +13,12 @@ use Illuminate\Console\Command;
  * `scheduled_at + 60 分` を過ぎた reserved 面談を completed に一括遷移する Schedule Command。
  *
  * 15 分間隔で起動し、終了時刻超過の予約を即時に履歴側へ送り出す(運用上のリアルタイム性確保)。
- * AutoCompleteMeetingAction が行レベルロック + 状態再確認で二重遷移を防ぐ(冪等)。
+ * 処理中に status を completed へ更新するため、取りこぼし防止として chunkById(100) で分割処理する。
  */
 class AutoCompleteMeetingsCommand extends Command
 {
+    private const CHUNK_SIZE = 100;
+
     protected $signature = 'meetings:auto-complete';
 
     protected $description = 'scheduled_at + 60 分を過ぎた予約済の面談を完了状態へ自動遷移する';
@@ -28,8 +30,7 @@ class AutoCompleteMeetingsCommand extends Command
         Meeting::query()
             ->where('status', MeetingStatus::Reserved->value)
             ->where('scheduled_at', '<', now()->subMinutes(60))
-            ->orderBy('id')
-            ->chunk(100, function ($meetings) use ($action, &$count): void {
+            ->chunkById(self::CHUNK_SIZE, function ($meetings) use ($action, &$count): void {
                 foreach ($meetings as $meeting) {
                     $action($meeting);
                     $count++;
