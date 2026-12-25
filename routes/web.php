@@ -26,6 +26,7 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\QaReplyController;
@@ -506,6 +507,17 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
     });
 
+// ============================================================
+// 受講生・コーチ共有 — 通知一覧 / 既読化
+// ============================================================
+Route::middleware(['auth', 'role:student,coach'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
+        Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+    });
 // ============================================================
 // 開発専用: 共通コンポーネントショーケース(APP_ENV=local のみ表示)
 // ============================================================
