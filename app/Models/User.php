@@ -310,4 +310,10 @@ class User extends Authenticatable
     {
         return $query->whereIn('status', [UserStatus::InProgress, UserStatus::Graduated]);
     }
+
+    public function canReceiveStandardNotification(): bool
+    {
+        return in_array($this->role, [UserRole::Student, UserRole::Coach], true)
+            && $this->status === UserStatus::InProgress;
+    }
 }

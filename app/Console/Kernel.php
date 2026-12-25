@@ -30,6 +30,10 @@ class Kernel extends ConsoleKernel
 
         // 終了時刻超過の reserved 面談を completed に自動遷移(15 分間隔でリアルタイム性確保)
         $schedule->command('meetings:auto-complete')->cron('*/15 * * * *')->withoutOverlapping(5);
+
+        // 面談リマインダー通知（前日分: 毎朝 09:00 / 開始1時間前分: 5分間隔）
+        $schedule->command('notifications:send-meeting-reminders --window=eve')->dailyAt('09:00')->withoutOverlapping(5);
+        $schedule->command('notifications:send-meeting-reminders --window=one_hour_before')->cron('*/5 * * * *')->withoutOverlapping(5);
     }
 
     /**
