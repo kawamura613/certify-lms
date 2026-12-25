@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminPlanController;
+use App\Http\Controllers\AdminQaBoardController;
+use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CertificationCatalogController;
@@ -25,6 +28,8 @@ use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\QaBoardController;
+use App\Http\Controllers\QaReplyController;
 use App\Http\Controllers\QuestionCategoryController;
 use App\Http\Controllers\QuizHistoryController;
 use App\Http\Controllers\QuizStatsController;
@@ -192,6 +197,17 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         ->name('admin.enrollments.updateExamDate');
     Route::post('enrollments/{enrollment}/fail', [EnrollmentManagementController::class, 'fail'])
         ->name('admin.enrollments.fail');
+
+    // プランマスタ管理（admin のみ）
+    Route::resource('plans', AdminPlanController::class)
+        ->parameters(['plans' => 'plan'])
+        ->names('admin.plans');
+    Route::post('plans/{plan}/publish', [AdminPlanController::class, 'publish'])
+        ->name('admin.plans.publish');
+    Route::post('plans/{plan}/archive', [AdminPlanController::class, 'archive'])
+        ->name('admin.plans.archive');
+    Route::post('plans/{plan}/unarchive', [AdminPlanController::class, 'unarchive'])
+        ->name('admin.plans.unarchive');
 });
 
 // ============================================================
@@ -465,6 +481,42 @@ Route::middleware(['auth', 'role:student', 'active-learning'])->prefix('meeting-
     // 面談回数履歴
     Route::get('history', [MeetingQuotaHistoryController::class, 'index'])->name('history');
 });
+
+// ============================================================
+// 受講生・コーチ共有 — 質問掲示板 (Q&A)
+// ============================================================
+Route::middleware(['auth', 'role:student,coach', 'active-learning'])
+    ->prefix('qa-board')
+    ->name('qa-board.')
+    ->group(function () {
+        Route::get('/', [QaBoardController::class, 'index'])->name('index');
+        Route::get('create', [QaBoardController::class, 'create'])->name('create');
+        Route::post('/', [QaBoardController::class, 'store'])->name('store');
+        Route::get('{thread}', [QaBoardController::class, 'show'])->name('show');
+        Route::get('{thread}/edit', [QaBoardController::class, 'edit'])->name('edit');
+        Route::patch('{thread}', [QaBoardController::class, 'update'])->name('update');
+        Route::delete('{thread}', [QaBoardController::class, 'destroy'])->name('destroy');
+        Route::post('{thread}/resolve', [QaBoardController::class, 'resolve'])->name('resolve');
+        Route::post('{thread}/unresolve', [QaBoardController::class, 'unresolve'])->name('unresolve');
+
+        Route::post('{thread}/replies', [QaReplyController::class, 'store'])->name('replies.store');
+        Route::get('{thread}/replies/{reply}/edit', [QaReplyController::class, 'edit'])->name('replies.edit');
+        Route::patch('{thread}/replies/{reply}', [QaReplyController::class, 'update'])->name('replies.update');
+        Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 管理者専用 — 質問掲示板モデレーション
+// ============================================================
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/qa-board')
+    ->name('admin.qa-board.')
+    ->group(function () {
+        Route::get('/', [AdminQaBoardController::class, 'index'])->name('index');
+        Route::get('{thread}', [AdminQaBoardController::class, 'show'])->name('show');
+        Route::delete('{thread}', [AdminQaBoardController::class, 'destroy'])->name('destroy');
+        Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
 
 // ============================================================
 // 開発専用: 共通コンポーネントショーケース(APP_ENV=local のみ表示)
