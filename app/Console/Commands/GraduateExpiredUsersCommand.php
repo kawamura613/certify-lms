@@ -13,13 +13,13 @@ use Illuminate\Console\Command;
  * プラン期間満了による自動卒業 Schedule Command。日次 00:45 起動。
  *
  * - in_progress + plan_expires_at < now() を抽出
+ * - 処理中に status を graduated へ更新するため、取りこぼし防止として chunkById(100) で分割処理する
  * - GraduateUserAction で User.status = graduated に遷移 + UserStatusLog / UserPlanLog 記録
- *
- * 招待期限切れ Schedule Command（invitations:expire、00:30）とロック競合しないよう
- * 開始時刻をずらし、withoutOverlapping(5) で多重起動も防ぐ。
  */
 class GraduateExpiredUsersCommand extends Command
 {
+    private const CHUNK_SIZE = 100;
+
     protected $signature = 'users:graduate-expired';
 
     protected $description = 'プラン期間満了のユーザーを graduated に自動遷移する。';
@@ -33,8 +33,7 @@ class GraduateExpiredUsersCommand extends Command
             ->where('status', UserStatus::InProgress->value)
             ->whereNotNull('plan_expires_at')
             ->where('plan_expires_at', '<', now())
-            ->orderBy('id')
-            ->chunk(100, function ($users) use ($action, &$count): void {
+            ->chunkById(self::CHUNK_SIZE, function ($users) use ($action, &$count): void {
                 foreach ($users as $user) {
                     $action($user);
                     $count++;
