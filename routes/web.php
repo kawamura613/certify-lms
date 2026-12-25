@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminAnnouncementController;
 use App\Http\Controllers\AdminQaBoardController;
 use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\Auth\OnboardingController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\QaReplyController;
@@ -196,6 +198,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         ->name('admin.enrollments.updateExamDate');
     Route::post('enrollments/{enrollment}/fail', [EnrollmentManagementController::class, 'fail'])
         ->name('admin.enrollments.fail');
+
+    // 管理者お知らせ配信（不可逆：一覧 / 作成 / 配信実行 / 詳細のみ）
+    Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('admin.announcements.index');
+    Route::get('announcements/create', [AdminAnnouncementController::class, 'create'])->name('admin.announcements.create');
+    Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('admin.announcements.store');
+    Route::get('announcements/{announcement}', [AdminAnnouncementController::class, 'show'])->name('admin.announcements.show');
 });
 
 // ============================================================
@@ -504,6 +512,19 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('{thread}', [AdminQaBoardController::class, 'show'])->name('show');
         Route::delete('{thread}', [AdminQaBoardController::class, 'destroy'])->name('destroy');
         Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 受講生・コーチ共有 — 通知一覧 / 既読化 / 詳細閲覧
+// ============================================================
+Route::middleware(['auth', 'role:student,coach'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
+        Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+        Route::get('{notification}', [NotificationController::class, 'show'])->name('show');
     });
 
 // ============================================================
