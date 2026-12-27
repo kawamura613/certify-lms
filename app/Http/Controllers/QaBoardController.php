@@ -22,15 +22,17 @@ class QaBoardController extends Controller
         $this->authorize('viewAny', QaThread::class);
 
         $viewer = $request->user();
+        $isAdmin = $viewer->role === UserRole::Admin;
         $filters = [
             'status' => $request->string('status')->toString(),
             'certification_id' => $request->string('certification_id')->toString(),
             'keyword' => $request->string('keyword')->toString(),
         ];
 
-        $certificationsQuery = Certification::query()
-            ->where('status', CertificationStatus::Published)
-            ->orderBy('name');
+        $certificationsQuery = Certification::query()->orderBy('name');
+        if (! $isAdmin) {
+            $certificationsQuery->where('status', CertificationStatus::Published);
+        }
 
         if ($viewer->role === UserRole::Coach) {
             $certificationsQuery->whereIn('id', $viewer->coachingCertificationIds());
@@ -40,8 +42,11 @@ class QaBoardController extends Controller
 
         $query = QaThread::query()
             ->with(['user', 'certification'])
-            ->withCount('replies')
-            ->whereHas('certification', fn ($q) => $q->where('status', CertificationStatus::Published));
+            ->withCount('replies');
+
+        if (! $isAdmin) {
+            $query->whereHas('certification', fn ($q) => $q->where('status', CertificationStatus::Published));
+        }
 
         if ($viewer->role === UserRole::Coach) {
             $query->whereIn('certification_id', $viewer->coachingCertificationIds());
@@ -105,10 +110,12 @@ class QaBoardController extends Controller
             ->with('success', '質問を投稿しました。');
     }
 
-    public function show(QaThread $thread): View
+    public function show(Request $request, QaThread $thread): View
     {
         $thread->loadMissing('certification');
-        abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
+        if ($request->user()->role !== UserRole::Admin) {
+            abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
+        }
 
         $this->authorize('view', $thread);
 
@@ -148,10 +155,14 @@ class QaBoardController extends Controller
 
     public function destroy(Request $request, QaThread $thread): RedirectResponse
     {
-        $thread->loadMissing('certification');
-        abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
-
         $viewer = $request->user();
+        $isAdmin = $viewer->role === UserRole::Admin;
+
+        $thread->loadMissing('certification');
+        if (! $isAdmin) {
+            abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
+        }
+
         if ($viewer->role === UserRole::Student && $thread->user_id === $viewer->id && $thread->replies()->exists()) {
             return redirect()
                 ->route('qa-board.show', $thread)
@@ -163,7 +174,7 @@ class QaBoardController extends Controller
         $thread->delete();
 
         return redirect()
-            ->route('qa-board.index')
+            ->route($isAdmin ? 'admin.qa-board.index' : 'qa-board.index')
             ->with('success', '質問を削除しました。');
     }
 

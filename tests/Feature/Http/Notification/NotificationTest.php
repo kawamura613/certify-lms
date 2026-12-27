@@ -15,7 +15,7 @@ use App\Models\QaThread;
 use App\Models\User;
 use App\Notifications\ChatMessageReceivedNotification;
 use App\Notifications\MeetingCanceledNotification;
-use App\Notifications\QaReplyReceivedNotification;
+use App\Notifications\QaReplyPostedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
@@ -32,7 +32,7 @@ class NotificationTest extends TestCase
         $otherStudent = User::factory()->student()->inProgress()->create();
         $thread = QaThread::factory()->create(['user_id' => $student->id]);
 
-        $student->notify(new QaReplyReceivedNotification(
+        $student->notify(new QaReplyPostedNotification(
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
 
@@ -61,10 +61,10 @@ class NotificationTest extends TestCase
         $student = User::factory()->student()->inProgress()->create();
         $thread = QaThread::factory()->create(['user_id' => $student->id]);
 
-        $student->notify(new QaReplyReceivedNotification(
+        $student->notify(new QaReplyPostedNotification(
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
-        $student->notify(new QaReplyReceivedNotification(
+        $student->notify(new QaReplyPostedNotification(
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
 
@@ -118,13 +118,13 @@ class NotificationTest extends TestCase
             ->post(route('qa-board.replies.store', $thread), ['body' => '自己回答'])
             ->assertRedirect();
 
-        Notification::assertNotSentTo($student, QaReplyReceivedNotification::class);
+        Notification::assertNotSentTo($student, QaReplyPostedNotification::class);
 
         $this->actingAs($coach)
             ->post(route('qa-board.replies.store', $thread), ['body' => 'コーチ回答'])
             ->assertRedirect();
 
-        Notification::assertSentTo($student, QaReplyReceivedNotification::class);
+        Notification::assertSentTo($student, QaReplyPostedNotification::class);
     }
 
     public function test_meeting_cancel_notifies_counterparty(): void

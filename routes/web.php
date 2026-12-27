@@ -38,7 +38,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\QaReplyController;
-use App\Http\Controllers\QaThreadController;
 use App\Http\Controllers\QuestionCategoryController;
 use App\Http\Controllers\QuizHistoryController;
 use App\Http\Controllers\QuizStatsController;
@@ -612,15 +611,15 @@ Route::middleware(['auth', 'role:student,coach', 'active-learning'])
     ->prefix('qa-board')
     ->name('qa-board.')
     ->group(function () {
-        Route::get('/', [QaThreadController::class, 'index'])->name('index');
-        Route::get('create', [QaThreadController::class, 'create'])->name('create');
-        Route::post('/', [QaThreadController::class, 'store'])->name('store');
-        Route::get('{thread}', [QaThreadController::class, 'show'])->name('show');
-        Route::get('{thread}/edit', [QaThreadController::class, 'edit'])->name('edit');
-        Route::patch('{thread}', [QaThreadController::class, 'update'])->name('update');
-        Route::delete('{thread}', [QaThreadController::class, 'destroy'])->name('destroy');
-        Route::post('{thread}/resolve', [QaThreadController::class, 'resolve'])->name('resolve');
-        Route::post('{thread}/unresolve', [QaThreadController::class, 'unresolve'])->name('unresolve');
+        Route::get('/', [QaBoardController::class, 'index'])->name('index');
+        Route::get('create', [QaBoardController::class, 'create'])->name('create');
+        Route::post('/', [QaBoardController::class, 'store'])->name('store');
+        Route::get('{thread}', [QaBoardController::class, 'show'])->name('show');
+        Route::get('{thread}/edit', [QaBoardController::class, 'edit'])->name('edit');
+        Route::patch('{thread}', [QaBoardController::class, 'update'])->name('update');
+        Route::delete('{thread}', [QaBoardController::class, 'destroy'])->name('destroy');
+        Route::post('{thread}/resolve', [QaBoardController::class, 'resolve'])->name('resolve');
+        Route::post('{thread}/unresolve', [QaBoardController::class, 'unresolve'])->name('unresolve');
 
         Route::post('{thread}/replies', [QaReplyController::class, 'store'])->name('replies.store');
         Route::get('{thread}/replies/{reply}/edit', [QaReplyController::class, 'edit'])->name('replies.edit');
@@ -635,9 +634,9 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin/qa-board')
     ->name('admin.qa-board.')
     ->group(function () {
-        Route::get('/', [QaThreadController::class, 'index'])->name('index');
-        Route::get('{thread}', [QaThreadController::class, 'show'])->name('show');
-        Route::delete('{thread}', [QaThreadController::class, 'destroy'])->name('destroy');
+        Route::get('/', [QaBoardController::class, 'index'])->name('index');
+        Route::get('{thread}', [QaBoardController::class, 'show'])->name('show');
+        Route::delete('{thread}', [QaBoardController::class, 'destroy'])->name('destroy');
         Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
     });
 
