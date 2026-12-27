@@ -8,22 +8,35 @@ use App\Enums\CertificationStatus;
 use App\Http\Requests\QaBoard\UpsertReplyRequest;
 use App\Models\QaReply;
 use App\Models\QaThread;
+use App\Notifications\QaReplyPostedNotification;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class QaReplyController extends Controller
 {
-    public function store(UpsertReplyRequest $request, QaThread $thread): RedirectResponse
-    {
-        $thread->loadMissing('certification');
+    public function store(
+        UpsertReplyRequest $request,
+        QaThread $thread,
+        NotificationDispatcher $dispatcher,
+    ): RedirectResponse {
+        $thread->loadMissing(['certification', 'user']);
         abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
 
         $this->authorize('create', [QaReply::class, $thread]);
 
-        $thread->replies()->create([
+        $reply = $thread->replies()->create([
             ...$request->validated(),
             'user_id' => $request->user()->id,
         ]);
+
+        if ($thread->user !== null) {
+            $dispatcher->send(
+                [$thread->user],
+                new QaReplyPostedNotification($thread, $reply->loadMissing('user')),
+                $request->user(),
+            );
+        }
 
         return redirect()
             ->route('qa-board.show', $thread)
