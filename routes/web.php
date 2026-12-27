@@ -527,7 +527,6 @@ Route::middleware(['auth', 'role:admin'])
     });
 
 // ============================================================
-// 受講生・コーチ共有 — 通知一覧 / 既読化
 // 受講生・コーチ共有 — 通知一覧 / 既読化 / 詳細閲覧
 // ============================================================
 Route::middleware(['auth', 'role:student,coach'])
@@ -537,7 +536,6 @@ Route::middleware(['auth', 'role:student,coach'])
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
         Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
-    });
         Route::get('{notification}', [NotificationController::class, 'show'])->name('show');
     });
 

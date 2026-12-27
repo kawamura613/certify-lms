@@ -10,16 +10,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-<<<<<<< HEAD
-        Schema::create('notifications', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->string('type');
-            $table->ulidMorphs('notifiable');
-            $table->text('data');
-            $table->timestamp('read_at')->nullable();
-            $table->timestamps();
-        });
-=======
         if (! Schema::hasTable('notifications')) {
             Schema::create('notifications', function (Blueprint $table) {
                 $table->uuid('id')->primary();
@@ -30,7 +20,6 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
->>>>>>> origin/main
     }
 
     public function down(): void

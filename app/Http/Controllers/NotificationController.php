@@ -36,20 +36,6 @@ class NotificationController extends Controller
         ]);
     }
 
-<<<<<<< HEAD
-    public function markAsRead(Request $request, DatabaseNotification $notification): RedirectResponse
-    {
-        abort_unless(
-            $notification->notifiable_type === $request->user()->getMorphClass()
-                && $notification->notifiable_id === $request->user()->getKey(),
-            403
-        );
-
-        $notification->markAsRead();
-
-        $url = is_array($notification->data) ? ($notification->data['url'] ?? null) : null;
-
-=======
     public function show(Request $request, DatabaseNotification $notification): View
     {
         $this->authorizeOwner($request, $notification);
@@ -73,7 +59,6 @@ class NotificationController extends Controller
         }
 
         $url = $data['url'] ?? null;
->>>>>>> origin/main
         if (is_string($url) && $url !== '') {
             return redirect($url);
         }
@@ -89,8 +74,6 @@ class NotificationController extends Controller
             ->route('notifications.index')
             ->with('success', 'すべての通知を既読にしました。');
     }
-<<<<<<< HEAD
-=======
 
     private function authorizeOwner(Request $request, DatabaseNotification $notification): void
     {
@@ -100,5 +83,4 @@ class NotificationController extends Controller
             403
         );
     }
->>>>>>> origin/main
 }
