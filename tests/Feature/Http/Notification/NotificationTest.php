@@ -33,6 +33,7 @@ class NotificationTest extends TestCase
         $thread = QaThread::factory()->create(['user_id' => $student->id]);
 
         $student->notify(new QaReplyPostedNotification(
+            $thread,
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
 
@@ -62,9 +63,11 @@ class NotificationTest extends TestCase
         $thread = QaThread::factory()->create(['user_id' => $student->id]);
 
         $student->notify(new QaReplyPostedNotification(
+            $thread,
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
         $student->notify(new QaReplyPostedNotification(
+            $thread,
             QaReply::factory()->create(['qa_thread_id' => $thread->id])
         ));
 
