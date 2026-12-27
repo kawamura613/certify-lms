@@ -282,6 +282,14 @@ class User extends Authenticatable
      *
      * @return HasMany<ChatMessage, $this>
      */
+    /**
+     * @return HasMany<AiChatConversation, $this>
+     */
+    public function aiChatConversations(): HasMany
+    {
+        return $this->hasMany(AiChatConversation::class);
+    }
+
     public function sentChatMessages(): HasMany
     {
         return $this->hasMany(ChatMessage::class, 'sender_user_id');
