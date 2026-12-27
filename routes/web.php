@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminAnnouncementController;
+use App\Http\Controllers\AdminMeetingPackController;
 use App\Http\Controllers\AdminPlanController;
 use App\Http\Controllers\AdminQaBoardController;
 use App\Http\Controllers\AdminQaReplyController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\ChatRoomController;
 use App\Http\Controllers\ContentSearchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\EnrollmentGoalController;
 use App\Http\Controllers\EnrollmentManagementController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LearningHourTargetController;
@@ -27,6 +30,7 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\QaReplyController;
@@ -208,6 +212,21 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         ->name('admin.plans.archive');
     Route::post('plans/{plan}/unarchive', [AdminPlanController::class, 'unarchive'])
         ->name('admin.plans.unarchive');
+    // 管理者お知らせ配信（不可逆：一覧 / 作成 / 配信実行 / 詳細のみ）
+    Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('admin.announcements.index');
+    Route::get('announcements/create', [AdminAnnouncementController::class, 'create'])->name('admin.announcements.create');
+    Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('admin.announcements.store');
+    Route::get('announcements/{announcement}', [AdminAnnouncementController::class, 'show'])->name('admin.announcements.show');
+    // 面談パックマスタ管理（admin のみ）
+    Route::resource('meeting-packs', AdminMeetingPackController::class)
+        ->parameters(['meeting-packs' => 'plan'])
+        ->names('admin.meeting-packs');
+    Route::post('meeting-packs/{plan}/publish', [AdminMeetingPackController::class, 'publish'])
+        ->name('admin.meeting-packs.publish');
+    Route::post('meeting-packs/{plan}/archive', [AdminMeetingPackController::class, 'archive'])
+        ->name('admin.meeting-packs.archive');
+    Route::post('meeting-packs/{plan}/unarchive', [AdminMeetingPackController::class, 'unarchive'])
+        ->name('admin.meeting-packs.unarchive');
 });
 
 // ============================================================
@@ -518,6 +537,35 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
     });
 
+// ============================================================
+// 受講生・コーチ共有 — 通知一覧 / 既読化 / 詳細閲覧
+// ============================================================
+Route::middleware(['auth', 'role:student,coach'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
+        Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+        Route::get('{notification}', [NotificationController::class, 'show'])->name('show');
+    });
+
+// 受講生専用 — 個人学習目標（CRUD / 達成マーク・解除）
+// ============================================================
+Route::middleware(['auth', 'active-learning'])->group(function () {
+    Route::post('enrollments/{enrollment}/goals', [EnrollmentGoalController::class, 'store'])
+        ->name('enrollments.goals.store');
+    Route::get('enrollment-goals/{goal}/edit', [EnrollmentGoalController::class, 'edit'])
+        ->name('enrollment-goals.edit');
+    Route::patch('enrollment-goals/{goal}', [EnrollmentGoalController::class, 'update'])
+        ->name('enrollment-goals.update');
+    Route::delete('enrollment-goals/{goal}', [EnrollmentGoalController::class, 'destroy'])
+        ->name('enrollment-goals.destroy');
+    Route::post('enrollment-goals/{goal}/achieve', [EnrollmentGoalController::class, 'markAchieved'])
+        ->name('enrollment-goals.markAchieved');
+    Route::delete('enrollment-goals/{goal}/achieve', [EnrollmentGoalController::class, 'unmarkAchieved'])
+        ->name('enrollment-goals.unmarkAchieved');
+});
 // ============================================================
 // 開発専用: 共通コンポーネントショーケース(APP_ENV=local のみ表示)
 // ============================================================
