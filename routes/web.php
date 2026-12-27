@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminQaBoardController;
+use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CertificationCatalogController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\ChatRoomController;
 use App\Http\Controllers\ContentSearchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\EnrollmentGoalController;
 use App\Http\Controllers\EnrollmentManagementController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LearningHourTargetController;
@@ -25,6 +28,8 @@ use App\Http\Controllers\MockExamQuestionController;
 use App\Http\Controllers\MockExamSessionController;
 use App\Http\Controllers\MockExamSessionMonitorController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\QaBoardController;
+use App\Http\Controllers\QaReplyController;
 use App\Http\Controllers\QuestionCategoryController;
 use App\Http\Controllers\QuizHistoryController;
 use App\Http\Controllers\QuizStatsController;
@@ -466,6 +471,59 @@ Route::middleware(['auth', 'role:student', 'active-learning'])->prefix('meeting-
     Route::get('history', [MeetingQuotaHistoryController::class, 'index'])->name('history');
 });
 
+// ============================================================
+// 受講生・コーチ共有 — 質問掲示板 (Q&A)
+// ============================================================
+Route::middleware(['auth', 'role:student,coach', 'active-learning'])
+    ->prefix('qa-board')
+    ->name('qa-board.')
+    ->group(function () {
+        Route::get('/', [QaBoardController::class, 'index'])->name('index');
+        Route::get('create', [QaBoardController::class, 'create'])->name('create');
+        Route::post('/', [QaBoardController::class, 'store'])->name('store');
+        Route::get('{thread}', [QaBoardController::class, 'show'])->name('show');
+        Route::get('{thread}/edit', [QaBoardController::class, 'edit'])->name('edit');
+        Route::patch('{thread}', [QaBoardController::class, 'update'])->name('update');
+        Route::delete('{thread}', [QaBoardController::class, 'destroy'])->name('destroy');
+        Route::post('{thread}/resolve', [QaBoardController::class, 'resolve'])->name('resolve');
+        Route::post('{thread}/unresolve', [QaBoardController::class, 'unresolve'])->name('unresolve');
+
+        Route::post('{thread}/replies', [QaReplyController::class, 'store'])->name('replies.store');
+        Route::get('{thread}/replies/{reply}/edit', [QaReplyController::class, 'edit'])->name('replies.edit');
+        Route::patch('{thread}/replies/{reply}', [QaReplyController::class, 'update'])->name('replies.update');
+        Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 管理者専用 — 質問掲示板モデレーション
+// ============================================================
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/qa-board')
+    ->name('admin.qa-board.')
+    ->group(function () {
+        Route::get('/', [AdminQaBoardController::class, 'index'])->name('index');
+        Route::get('{thread}', [AdminQaBoardController::class, 'show'])->name('show');
+        Route::delete('{thread}', [AdminQaBoardController::class, 'destroy'])->name('destroy');
+        Route::delete('{thread}/replies/{reply}', [AdminQaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
+// 受講生専用 — 個人学習目標（CRUD / 達成マーク・解除）
+// ============================================================
+Route::middleware(['auth', 'active-learning'])->group(function () {
+    Route::post('enrollments/{enrollment}/goals', [EnrollmentGoalController::class, 'store'])
+        ->name('enrollments.goals.store');
+    Route::get('enrollment-goals/{goal}/edit', [EnrollmentGoalController::class, 'edit'])
+        ->name('enrollment-goals.edit');
+    Route::patch('enrollment-goals/{goal}', [EnrollmentGoalController::class, 'update'])
+        ->name('enrollment-goals.update');
+    Route::delete('enrollment-goals/{goal}', [EnrollmentGoalController::class, 'destroy'])
+        ->name('enrollment-goals.destroy');
+    Route::post('enrollment-goals/{goal}/achieve', [EnrollmentGoalController::class, 'markAchieved'])
+        ->name('enrollment-goals.markAchieved');
+    Route::delete('enrollment-goals/{goal}/achieve', [EnrollmentGoalController::class, 'unmarkAchieved'])
+        ->name('enrollment-goals.unmarkAchieved');
+});
 // ============================================================
 // 開発専用: 共通コンポーネントショーケース(APP_ENV=local のみ表示)
 // ============================================================
