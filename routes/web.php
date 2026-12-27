@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AdminAnnouncementController;
 use App\Http\Controllers\AdminMeetingPackController;
+use App\Http\Controllers\AdminPlanController;
 use App\Http\Controllers\AdminQaBoardController;
 use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\Auth\OnboardingController;
@@ -213,6 +214,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::post('enrollments/{enrollment}/fail', [EnrollmentManagementController::class, 'fail'])
         ->name('admin.enrollments.fail');
 
+    // プランマスタ管理（admin のみ）
+    Route::resource('plans', AdminPlanController::class)
+        ->parameters(['plans' => 'plan'])
+        ->names('admin.plans');
+    Route::post('plans/{plan}/publish', [AdminPlanController::class, 'publish'])
+        ->name('admin.plans.publish');
+    Route::post('plans/{plan}/archive', [AdminPlanController::class, 'archive'])
+        ->name('admin.plans.archive');
+    Route::post('plans/{plan}/unarchive', [AdminPlanController::class, 'unarchive'])
+        ->name('admin.plans.unarchive');
     // 管理者お知らせ配信（不可逆：一覧 / 作成 / 配信実行 / 詳細のみ）
     Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('admin.announcements.index');
     Route::get('announcements/create', [AdminAnnouncementController::class, 'create'])->name('admin.announcements.create');
