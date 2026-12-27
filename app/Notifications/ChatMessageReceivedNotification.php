@@ -6,14 +6,6 @@ namespace App\Notifications;
 
 use App\Models\ChatMessage;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
-
-class ChatMessageReceivedNotification extends Notification
-{
-    use Queueable;
-
-    public function __construct(public readonly ChatMessage $message) {}
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -44,16 +36,6 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
 
     public function toMail(object $notifiable): MailMessage
     {
-        $this->message->loadMissing(['sender', 'chatRoom.enrollment.certification']);
-        $senderName = $this->message->sender->name;
-        $certName = $this->message->chatRoom->enrollment->certification->name;
-        $url = route('chat.show', $this->message->chat_room_id);
-
-        return (new MailMessage)
-            ->subject("【Certify LMS】{$senderName}さんから新しいメッセージが届きました")
-            ->greeting("{$notifiable->name} さん")
-            ->line("「{$certName}」のチャットルームに新しいメッセージが届きました。")
-            ->line("送信者: {$senderName}")
         $senderName = $this->message->sender?->name ?? 'メンバー';
         $url = route('chat.show', $this->message->chat_room_id);
 
@@ -71,15 +53,6 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
      */
     public function toArray(object $notifiable): array
     {
-        $this->message->loadMissing(['sender', 'chatRoom.enrollment.certification']);
-        $senderName = $this->message->sender->name;
-        $certName = $this->message->chatRoom->enrollment->certification->name;
-
-        return [
-            'notification_type' => 'chat_message_received',
-            'title' => "{$senderName}さんからメッセージが届きました",
-            'message' => "「{$certName}」: ".mb_strimwidth($this->message->body, 0, 80, '…'),
-            'url' => route('chat.show', $this->message->chat_room_id, false),
         $senderName = $this->message->sender?->name ?? 'メンバー';
 
         return [

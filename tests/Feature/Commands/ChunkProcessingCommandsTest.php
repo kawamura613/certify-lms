@@ -64,13 +64,15 @@ class ChunkProcessingCommandsTest extends TestCase
         $cert = Certification::factory()->published()->create();
         $enrollment = Enrollment::factory()->for($student)->for($cert)->create();
 
-        Meeting::factory()->count($total)->create([
-            'enrollment_id' => $enrollment->id,
-            'student_id' => $student->id,
-            'coach_id' => $coach->id,
-            'status' => MeetingStatus::Reserved,
-            'scheduled_at' => now()->subHours(2),
-        ]);
+        Meeting::factory()
+            ->count($total)
+            ->sequence(fn ($seq) => ['scheduled_at' => now()->subHours(2 + $seq->index)])
+            ->create([
+                'enrollment_id' => $enrollment->id,
+                'student_id' => $student->id,
+                'coach_id' => $coach->id,
+                'status' => MeetingStatus::Reserved,
+            ]);
 
         $this->artisan('meetings:auto-complete')
             ->expectsOutput("自動完了した面談を {$total} 件処理しました。")

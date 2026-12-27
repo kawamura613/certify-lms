@@ -10,10 +10,6 @@ use App\Models\ChatMessage;
 use App\Models\ChatRoom;
 use App\Models\User;
 use App\Notifications\ChatMessageReceivedNotification;
-use Illuminate\Support\Facades\DB;
-
-/**
- * ChatRoom にメッセージを INSERT し、送信者の既読時刻を更新したうえで Broadcast を発火する Action。
 use App\Services\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
@@ -43,19 +39,6 @@ final class StoreMessageAction
                 ->where('user_id', $sender->id)
                 ->update(['last_read_at' => now()]);
 
-            DB::afterCommit(function () use ($message, $room, $sender): void {
-                $loadedMessage = $message->load(['sender', 'chatRoom.enrollment.certification']);
-                broadcast(new ChatMessageSent($loadedMessage))->toOthers();
-
-                $room->members()
-                    ->where('user_id', '!=', $sender->id)
-                    ->with('user')
-                    ->get()
-                    ->each(function (ChatMember $member) use ($loadedMessage): void {
-                        if ($member->user?->canReceiveStandardNotification()) {
-                            $member->user->notify(new ChatMessageReceivedNotification($loadedMessage));
-                        }
-                    });
             $recipients = $room->members()->with('user')->get()->pluck('user')->filter();
             $this->dispatcher->send(
                 $recipients,

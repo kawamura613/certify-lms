@@ -12,18 +12,11 @@ use App\Http\Requests\Meeting\StoreRequest;
 use App\Http\Requests\Meeting\UpsertMemoRequest;
 use App\Models\Enrollment;
 use App\Models\Meeting;
-use App\Models\MeetingMemo;
-use App\Models\User;
 use App\Notifications\MeetingCanceledNotification;
 use App\Notifications\MeetingReservedNotification;
-use App\Services\CoachMeetingLoadService;
 use App\Services\GoogleCalendarService;
-use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
 use App\Services\NotificationDispatcher;
-use App\UseCases\MeetingQuota\ConsumeQuotaAction;
-use App\UseCases\MeetingQuota\RefundQuotaAction;
-use App\Services\MeetingQuotaService;
 use App\UseCases\Meeting\CancelAction;
 use App\UseCases\Meeting\FetchAvailabilityAction;
 use App\UseCases\Meeting\IndexAction;
@@ -110,72 +103,20 @@ class MeetingController extends Controller
      * 受講生の予約申請。残面談回数を確認し、空き枠から過去実績最少のコーチを自動割当して reserved で確定する。
      * 同時刻 race condition は (coach_id, scheduled_at) UNIQUE 違反として検知し 409 へ変換する。
      */
-    public function store(
-        Enrollment $enrollment,
-        StoreRequest $request,
-        MeetingAvailabilityService $availabilityService,
-        CoachMeetingLoadService $coachLoadService,
-        MeetingQuotaService $quotaService,
-        ConsumeQuotaAction $consumeAction,
-    ): RedirectResponse {
-        $scheduledAt = Carbon::parse($request->validated('scheduled_at'));
-        $topic = $request->validated('topic');
-        $student = $enrollment->user;
-
-        $meeting = DB::transaction(function () use ($enrollment, $student, $scheduledAt, $topic, $availabilityService, $coachLoadService, $quotaService, $consumeAction) {
-            if ($quotaService->remaining($student) < 1) {
-                throw new InsufficientMeetingQuotaException;
-            }
-
-            $availabilityService->validateSlot($enrollment->certification, $scheduledAt);
-
-            $candidates = $this->findAvailableCoaches($enrollment->certification, $scheduledAt);
-            if ($candidates->isEmpty()) {
-                throw new MeetingNoAvailableCoachException;
-            }
-
-            $coach = $coachLoadService->leastLoadedCoach($candidates);
-
-            try {
-                $meeting = Meeting::create([
-                    'enrollment_id' => $enrollment->id,
-                    'coach_id' => $coach->id,
-                    'student_id' => $student->id,
-                    'scheduled_at' => $scheduledAt,
-                    'status' => MeetingStatus::Reserved->value,
-                    'topic' => $topic,
-                    'meeting_url_snapshot' => $coach->meeting_url,
-                ]);
-            } catch (UniqueConstraintViolationException $e) {
-                // 同時刻に他受講生が先行予約した race condition: UNIQUE(coach_id, scheduled_at) で弾かれた
-                throw new MeetingNoAvailableCoachException($e);
-            }
-
-            $transaction = ($consumeAction)($student, $meeting->id);
-            $meeting->update(['meeting_quota_transaction_id' => $transaction->id]);
-
-            $fresh = $meeting->fresh(['coach', 'student']);
-            if ($fresh !== null && $fresh->coach !== null) {
-                app(NotificationDispatcher::class)->send([
-                    $fresh->coach,
-                ], new MeetingReservedNotification($fresh), $student);
-            }
-
-            return $fresh;
-            $eventId = app(GoogleCalendarService::class)->createMeetingEvent($meeting);
-            if ($eventId !== null) {
-                $meeting->update(['google_calendar_event_id' => $eventId]);
-            }
-
-            return $meeting->fresh();
-        });
     public function store(Enrollment $enrollment, StoreRequest $request, StoreAction $action): RedirectResponse
     {
         $meeting = $action($enrollment, $request->validated());
 
         $meeting->loadMissing(['coach', 'student', 'enrollment.certification']);
-        if ($meeting->coach?->canReceiveStandardNotification()) {
-            $meeting->coach->notify(new MeetingReservedNotification($meeting));
+        if ($meeting->coach !== null) {
+            app(NotificationDispatcher::class)->send([
+                $meeting->coach,
+            ], new MeetingReservedNotification($meeting), $meeting->student);
+        }
+
+        $eventId = app(GoogleCalendarService::class)->createMeetingEvent($meeting);
+        if ($eventId !== null) {
+            $meeting->update(['google_calendar_event_id' => $eventId]);
         }
 
         return redirect()
@@ -188,40 +129,16 @@ class MeetingController extends Controller
         $this->authorize('cancel', $meeting);
 
         $actor = auth()->user();
-
-        DB::transaction(function () use ($meeting, $actor, $refundAction) {
-            $locked = Meeting::query()->whereKey($meeting->id)->lockForUpdate()->first();
-            if ($locked === null || $locked->status !== MeetingStatus::Reserved) {
-                throw MeetingStatusTransitionException::forCancel();
-            }
-
-            if ($locked->scheduled_at->lessThanOrEqualTo(now())) {
-                throw new MeetingAlreadyStartedException;
-            }
-
-            $locked->update([
-                'status' => MeetingStatus::Canceled->value,
-                'canceled_by_user_id' => $actor->id,
-                'canceled_at' => now(),
-            ]);
-
-            ($refundAction)($locked->student, $locked->id);
-            $locked->loadMissing(['coach', 'student']);
-            $recipient = $actor->id === $locked->student_id ? $locked->coach : $locked->student;
-            if ($recipient !== null) {
-                app(NotificationDispatcher::class)->send([
-                    $recipient,
-                ], new MeetingCanceledNotification($locked, $actor), $actor);
-            }
-            app(GoogleCalendarService::class)->deleteMeetingEvent($locked);
-        });
-        $action($meeting, auth()->user());
+        $action($meeting, $actor);
 
         $meeting->refresh()->loadMissing(['coach', 'student', 'enrollment.certification']);
         $recipient = $actor->id === $meeting->student_id ? $meeting->coach : $meeting->student;
-        if ($recipient?->canReceiveStandardNotification()) {
-            $recipient->notify(new MeetingCanceledNotification($meeting, $actor));
+        if ($recipient !== null) {
+            app(NotificationDispatcher::class)->send([
+                $recipient,
+            ], new MeetingCanceledNotification($meeting, $actor), $actor);
         }
+        app(GoogleCalendarService::class)->deleteMeetingEvent($meeting);
 
         return redirect()
             ->route('meetings.show', $meeting)

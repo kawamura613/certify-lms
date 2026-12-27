@@ -6,14 +6,6 @@ namespace App\Notifications;
 
 use App\Models\Meeting;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
-
-class MeetingReservedNotification extends Notification
-{
-    use Queueable;
-
-    public function __construct(public readonly Meeting $meeting) {}
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -44,18 +36,6 @@ class MeetingReservedNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $this->meeting->loadMissing(['student', 'enrollment.certification']);
-        $studentName = $this->meeting->student->name;
-        $certName = $this->meeting->enrollment->certification->name;
-        $scheduled = $this->meeting->scheduled_at->format('Y/m/d H:i');
-        $url = route('meetings.show', $this->meeting);
-
-        return (new MailMessage)
-            ->subject("【Certify LMS】面談が予約されました（{$scheduled}〜）")
-            ->greeting("{$notifiable->name} さん")
-            ->line("{$studentName}さんから「{$certName}」の面談予約が入りました。")
-            ->line("日時: {$scheduled}〜")
-            ->action('面談詳細を確認する', $url)
         $studentName = $this->meeting->student?->name ?? '受講生';
         $scheduled = $this->meeting->scheduled_at->format('Y年n月j日 H:i');
         $url = route('coach.meetings.index');
@@ -74,17 +54,11 @@ class MeetingReservedNotification extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        $this->meeting->loadMissing(['student', 'enrollment.certification']);
-        $studentName = $this->meeting->student->name;
-        $certName = $this->meeting->enrollment->certification->name;
         $studentName = $this->meeting->student?->name ?? '受講生';
         $scheduled = $this->meeting->scheduled_at->format('Y/m/d H:i');
 
         return [
             'notification_type' => 'meeting_reserved',
-            'title' => "{$studentName}さんから面談が予約されました",
-            'message' => "「{$certName}」 {$scheduled}〜",
-            'url' => route('meetings.show', $this->meeting, false),
             'meeting_id' => $this->meeting->id,
             'title' => "{$studentName} さんから面談予約が入りました",
             'message' => "予約日時: {$scheduled}",

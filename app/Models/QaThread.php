@@ -13,11 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class QaThread extends Model
 {
-    use HasFactory, HasUlids;
-
-    protected $fillable = [
-        'certification_id',
-        'user_id',
     use HasFactory;
     use HasUlids;
 
@@ -57,13 +52,5 @@ class QaThread extends Model
     public function replies(): HasMany
     {
         return $this->hasMany(QaReply::class, 'qa_thread_id')->orderBy('created_at');
-    public function certification(): BelongsTo
-    {
-        return $this->belongsTo(Certification::class);
-    }
-
-    public function replies(): HasMany
-    {
-        return $this->hasMany(QaReply::class, 'qa_thread_id');
     }
 }

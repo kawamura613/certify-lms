@@ -18,8 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * /learning/sections/{section} (5 階層目、Section 詳細) のデータを準備する Action。
  *
- * 受講登録（Learning / Passed）がない場合は 403、
- * cascade visibility (Section / Chapter / Part / Certification のいずれかが非公開) を 404 で弾き、
+ * cascade visibility (Section / Chapter / Part のいずれかが Draft or SoftDelete 済) を 404 で弾き、
  * Markdown 本文を MarkdownRenderingService::toHtml で HTML 化し、読了状態と前後 Section を併せて返す。
  */
 final class ShowSectionAction
@@ -38,29 +37,10 @@ final class ShowSectionAction
         $chapter = $section->chapter;
         $part = $chapter?->part;
 
-        if (
-            $section->status !== ContentStatus::Published
+        if ($section->status !== ContentStatus::Published
             || $chapter === null || $chapter->status !== ContentStatus::Published
             || $part === null || $part->status !== ContentStatus::Published
-        if ($chapter === null || $part === null) {
-            throw new NotFoundHttpException;
-        }
-
-        $enrollment = $student->enrollments()
-            ->where('certification_id', $part->certification_id)
-            ->whereIn('status', [EnrollmentStatus::Learning->value, EnrollmentStatus::Passed->value])
-            ->first();
-
-        if ($enrollment === null) {
-            throw new AccessDeniedHttpException;
-        }
-
-        if (
-            $section->status !== ContentStatus::Published
-            || $chapter->status !== ContentStatus::Published
-            || $part->status !== ContentStatus::Published
-            || $part->certification?->status !== CertificationStatus::Published
-        ) {
+            || $part->certification?->status !== CertificationStatus::Published) {
             throw new NotFoundHttpException;
         }
 
@@ -77,10 +57,21 @@ final class ShowSectionAction
             ? $siblingSections->get($currentIndex + 1)
             : null;
 
-        $completed = SectionProgress::query()
-            ->where('enrollment_id', $enrollment->id)
-            ->where('section_id', $section->id)
-            ->exists();
+        $enrollment = $student->enrollments()
+            ->where('certification_id', $part->certification_id)
+            ->first();
+
+        if ($enrollment === null || $enrollment->status === EnrollmentStatus::Failed) {
+            throw new AccessDeniedHttpException;
+        }
+
+        $completed = false;
+        if ($enrollment !== null) {
+            $completed = SectionProgress::query()
+                ->where('enrollment_id', $enrollment->id)
+                ->where('section_id', $section->id)
+                ->exists();
+        }
 
         $hasSectionQuestions = $section->questions()->exists();
         $sectionQuizSummary = $hasSectionQuestions

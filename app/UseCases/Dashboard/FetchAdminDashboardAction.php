@@ -8,7 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Models\User;
 use App\Services\EnrollmentStatsService;
 use App\UseCases\Dashboard\ViewModels\AdminDashboardViewModel;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Cache\Repository;
 
 /**
  * 管理者ダッシュボードの ViewModel を組み立てる Action。
@@ -29,13 +29,13 @@ final class FetchAdminDashboardAction
     {
         $ttl = (int) config('dashboard.admin_cache_ttl', 300);
 
-        $kpi = $this->safe(fn () => Cache::remember(
+        $kpi = $this->safe(fn () => app(Repository::class)->remember(
             (string) config('dashboard.admin_kpi_cache_key'),
             $ttl,
             fn () => $this->stats->adminKpi(),
         ));
 
-        $completionRate = $this->safe(fn () => Cache::remember(
+        $completionRate = $this->safe(fn () => app(Repository::class)->remember(
             (string) config('dashboard.admin_completion_rate_cache_key'),
             $ttl,
             fn () => $this->stats->completionRateByCertification(),

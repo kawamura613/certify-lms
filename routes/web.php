@@ -38,7 +38,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\QaReplyController;
-use App\Http\Controllers\QaReplyController;
 use App\Http\Controllers\QaThreadController;
 use App\Http\Controllers\QuestionCategoryController;
 use App\Http\Controllers\QuizHistoryController;
@@ -53,9 +52,9 @@ use App\Http\Controllers\SectionQuizController;
 use App\Http\Controllers\SectionQuizResultController;
 use App\Http\Controllers\Settings\AvailabilityController as SettingsAvailabilityController;
 use App\Http\Controllers\Settings\AvatarController as SettingsAvatarController;
+use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Settings\PasswordController as SettingsPasswordController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
-use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Settings\SettingsDefaultEnrollmentController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\UserController;
@@ -640,6 +639,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('{thread}', [QaThreadController::class, 'show'])->name('show');
         Route::delete('{thread}', [QaThreadController::class, 'destroy'])->name('destroy');
         Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
+    });
+
+// ============================================================
 // コーチ専用 — Google カレンダー連携
 // ============================================================
 Route::middleware(['auth', 'role:coach'])

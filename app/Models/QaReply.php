@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class QaReply extends Model
 {
-    use HasFactory, HasUlids;
     use HasFactory;
+    use HasFactory, HasUlids;
     use HasUlids;
 
     protected $fillable = [

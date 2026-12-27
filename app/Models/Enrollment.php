@@ -153,6 +153,9 @@ class Enrollment extends Model
             ->orderByRaw('target_date IS NULL')
             ->orderBy('target_date')
             ->orderBy('created_at');
+    }
+
+    /**
      * @return HasMany<EnrollmentNote, $this>
      */
     public function notes(): HasMany
