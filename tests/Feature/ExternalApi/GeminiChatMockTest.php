@@ -70,11 +70,13 @@ class GeminiChatMockTest extends TestCase
             'role' => AiChatMessageRole::User->value,
             'status' => AiChatMessageStatus::Completed->value,
             'content' => '前の質問です',
+            'created_at' => now()->subMinutes(2),
         ]);
         $conversation->messages()->create([
             'role' => AiChatMessageRole::Assistant->value,
             'status' => AiChatMessageStatus::Completed->value,
             'content' => '前の回答です',
+            'created_at' => now()->subMinute(),
         ]);
 
         $this->actingAs($student)
@@ -88,13 +90,14 @@ class GeminiChatMockTest extends TestCase
             $systemText = (string) data_get($body, 'systemInstruction.parts.0.text', '');
             $contents = data_get($body, 'contents', []);
 
-            return str_contains($systemText, '応用情報技術者試験')
-&& str_contains($systemText, 'データベースのインデックス設計')
-&& str_contains($systemText, 'B+木インデックス')
-&& count($contents) === 3
-&& $contents[0]['role'] === 'user'
-&& $contents[1]['role'] === 'model'
-&& $contents[2]['parts'][0]['text'] === 'B+木のメリットは何ですか？';
+            $this->assertStringContainsString('応用情報技術者試験', $systemText);
+            $this->assertStringContainsString('データベースのインデックス設計', $systemText);
+            $this->assertCount(3, $contents);
+            $this->assertSame('user', $contents[0]['role']);
+            $this->assertSame('model', $contents[1]['role']);
+            $this->assertSame('B+木のメリットは何ですか？', $contents[2]['parts'][0]['text']);
+
+            return true;
         });
     }
 

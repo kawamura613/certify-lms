@@ -154,7 +154,7 @@ class GeminiChatService
 
         $messages = $conversation->messages()
             ->where('status', AiChatMessageStatus::Completed->value)
-            ->orderByDesc('created_at')
+            ->reorder('created_at', 'desc')
             ->limit($limit)
             ->get()
             ->reverse()
