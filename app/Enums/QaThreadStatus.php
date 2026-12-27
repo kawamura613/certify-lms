@@ -7,12 +7,14 @@ namespace App\Enums;
 enum QaThreadStatus: string
 {
     case Open = 'open';
+    case Unresolved = 'unresolved';
     case Resolved = 'resolved';
 
     public function label(): string
     {
         return match ($this) {
             self::Open => '未解決',
+            self::Unresolved => '未解決',
             self::Resolved => '解決済',
         };
     }
