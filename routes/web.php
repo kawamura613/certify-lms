@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminMeetingPackController;
 use App\Http\Controllers\AdminPlanController;
 use App\Http\Controllers\AdminQaBoardController;
 use App\Http\Controllers\AdminQaReplyController;
+use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CertificationCatalogController;
@@ -643,4 +644,16 @@ Route::middleware(['auth', 'role:coach'])
         Route::get('connect', [GoogleCalendarController::class, 'redirect'])->name('redirect');
         Route::get('callback', [GoogleCalendarController::class, 'callback'])->name('callback');
         Route::delete('/', [GoogleCalendarController::class, 'destroy'])->name('destroy');
+// 受講生（学習中）専用 — AI 相談チャットボット
+// ============================================================
+Route::middleware(['auth', 'role:student', 'active-learning'])
+    ->prefix('ai-chat')
+    ->name('ai-chat.')
+    ->group(function () {
+        Route::get('/', [AiChatController::class, 'index'])->name('index');
+        Route::post('conversations', [AiChatController::class, 'storeConversation'])->name('conversations.store');
+        Route::get('conversations/{conversation}', [AiChatController::class, 'show'])->name('conversations.show');
+        Route::patch('conversations/{conversation}', [AiChatController::class, 'update'])->name('conversations.update');
+        Route::delete('conversations/{conversation}', [AiChatController::class, 'destroy'])->name('conversations.destroy');
+        Route::post('conversations/{conversation}/messages', [AiChatController::class, 'storeMessage'])->name('conversations.messages.store');
     });

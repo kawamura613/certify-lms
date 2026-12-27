@@ -151,3 +151,4 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 - 失敗ジョブの確認: `sail artisan queue:failed`
 - 失敗ジョブの再投入: `sail artisan queue:retry all`
 - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI — コーチの Google カレンダー OAuth 連携に使用します（未設定時は従来通りの空き枠判定・予約として動作します）。本番運用時は OAuth トークンを暗号化（Laravel の encrypted キャスト等）して保存することを推奨します
+- GEMINI_API_KEY / AI_CHAT_ENABLED / AI_CHAT_DAILY_LIMIT — 受講生向け AI 相談チャットボットに使用します（未設定時は未設定エラー案内を表示し、AI_CHAT_ENABLED=false で UI・ルートを完全に無効化できます）
