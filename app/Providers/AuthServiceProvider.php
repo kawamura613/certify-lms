@@ -100,11 +100,8 @@ class AuthServiceProvider extends ServiceProvider
         MeetingPack::class => MeetingPackPolicy::class,
         QaThread::class => QaThreadPolicy::class,
         QaReply::class => QaReplyPolicy::class,
-<<<<<<< HEAD
         Plan::class => PlanPolicy::class,
-=======
         EnrollmentGoal::class => EnrollmentGoalPolicy::class,
->>>>>>> origin/main
     ];
 
     /**
