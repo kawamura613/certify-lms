@@ -284,4 +284,31 @@ class EnrollmentControllerTest extends TestCase
         // active-learning Middleware で 403
         $response->assertForbidden();
     }
+
+    public function test_update_exam_date_updates_and_redirects_to_show(): void
+    {
+        $student = User::factory()->student()->inProgress()->create();
+        $enrollment = Enrollment::factory()->for($student)->learning()->create();
+        $newExamDate = now()->addMonths(2)->toDateString();
+
+        $response = $this->actingAs($student)->patch(route('enrollments.updateExamDate', $enrollment), [
+            'exam_date' => $newExamDate,
+        ]);
+
+        $response->assertRedirect(route('enrollments.show', $enrollment));
+        $response->assertSessionHas('success', '目標受験日を更新しました。');
+        $this->assertSame($newExamDate, $enrollment->fresh()->exam_date?->toDateString());
+    }
+
+    public function test_update_exam_date_rejects_other_student(): void
+    {
+        $student = User::factory()->student()->inProgress()->create();
+        $otherEnrollment = Enrollment::factory()->learning()->create();
+
+        $response = $this->actingAs($student)->patchJson(route('enrollments.updateExamDate', $otherEnrollment), [
+            'exam_date' => now()->addMonths(2)->toDateString(),
+        ]);
+
+        $response->assertForbidden();
+    }
 }
