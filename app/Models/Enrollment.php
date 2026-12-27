@@ -153,6 +153,11 @@ class Enrollment extends Model
             ->orderByRaw('target_date IS NULL')
             ->orderBy('target_date')
             ->orderBy('created_at');
+     * @return HasMany<EnrollmentNote, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(EnrollmentNote::class);
     }
 
     public function scopeLearning(Builder $query): Builder
@@ -186,6 +191,7 @@ class Enrollment extends Model
                 'certification.coaches',
                 fn (Builder $q) => $q->where('users.id', $user->id),
             ),
+            UserRole::Coach => $query->whereIn('certification_id', $user->coachingCertificationIds()),
             UserRole::Student => $query->where('user_id', $user->id),
             default => $query->whereRaw('1 = 0'),
         };
