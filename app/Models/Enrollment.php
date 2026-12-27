@@ -143,6 +143,18 @@ class Enrollment extends Model
         return $this->hasOne(LearningHourTarget::class);
     }
 
+    /**
+     * @return HasMany<EnrollmentGoal, $this>
+     */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(EnrollmentGoal::class)
+            ->orderByRaw('achieved_at IS NOT NULL')
+            ->orderByRaw('target_date IS NULL')
+            ->orderBy('target_date')
+            ->orderBy('created_at');
+    }
+
     public function scopeLearning(Builder $query): Builder
     {
         return $query->where('status', EnrollmentStatus::Learning->value);
@@ -170,7 +182,10 @@ class Enrollment extends Model
     {
         return match ($user->role) {
             UserRole::Admin => $query,
-            UserRole::Coach => $query,
+            UserRole::Coach => $query->whereHas(
+                'certification.coaches',
+                fn (Builder $q) => $q->where('users.id', $user->id),
+            ),
             UserRole::Student => $query->where('user_id', $user->id),
             default => $query->whereRaw('1 = 0'),
         };
