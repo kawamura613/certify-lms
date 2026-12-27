@@ -25,6 +25,7 @@ use App\Notifications\MeetingReservedNotification;
 use App\Services\CoachMeetingLoadService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
+use App\Services\NotificationDispatcher;
 use App\UseCases\MeetingQuota\ConsumeQuotaAction;
 use App\UseCases\MeetingQuota\RefundQuotaAction;
 use Carbon\Carbon;
@@ -206,7 +207,14 @@ class MeetingController extends Controller
             $transaction = ($consumeAction)($student, $meeting->id);
             $meeting->update(['meeting_quota_transaction_id' => $transaction->id]);
 
-            return $meeting->fresh();
+            $fresh = $meeting->fresh(['coach', 'student']);
+            if ($fresh !== null && $fresh->coach !== null) {
+                app(NotificationDispatcher::class)->send([
+                    $fresh->coach,
+                ], new MeetingReservedNotification($fresh), $student);
+            }
+
+            return $fresh;
         });
 
         $meeting->loadMissing(['coach', 'student', 'enrollment.certification']);
@@ -248,6 +256,13 @@ class MeetingController extends Controller
             ]);
 
             ($refundAction)($locked->student, $locked->id);
+            $locked->loadMissing(['coach', 'student']);
+            $recipient = $actor->id === $locked->student_id ? $locked->coach : $locked->student;
+            if ($recipient !== null) {
+                app(NotificationDispatcher::class)->send([
+                    $recipient,
+                ], new MeetingCanceledNotification($locked, $actor), $actor);
+            }
         });
 
         $meeting->refresh()->loadMissing(['coach', 'student', 'enrollment.certification']);

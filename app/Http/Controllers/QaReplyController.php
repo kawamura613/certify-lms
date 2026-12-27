@@ -9,6 +9,8 @@ use App\Http\Requests\QaBoard\UpsertReplyRequest;
 use App\Models\QaReply;
 use App\Models\QaThread;
 use App\Notifications\QaReplyReceivedNotification;
+use App\Notifications\QaReplyPostedNotification;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -16,6 +18,11 @@ class QaReplyController extends Controller
 {
     public function store(UpsertReplyRequest $request, QaThread $thread): RedirectResponse
     {
+    public function store(
+        UpsertReplyRequest $request,
+        QaThread $thread,
+        NotificationDispatcher $dispatcher,
+    ): RedirectResponse {
         $thread->loadMissing(['certification', 'user']);
         abort_unless($thread->certification?->status === CertificationStatus::Published, 404);
 
@@ -29,6 +36,12 @@ class QaReplyController extends Controller
         if ($thread->user_id !== $request->user()->id
             && $thread->user?->canReceiveStandardNotification()) {
             $thread->user->notify(new QaReplyReceivedNotification($reply));
+        if ($thread->user !== null) {
+            $dispatcher->send(
+                [$thread->user],
+                new QaReplyPostedNotification($thread, $reply->loadMissing('user')),
+                $request->user(),
+            );
         }
 
         return redirect()

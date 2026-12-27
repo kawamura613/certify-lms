@@ -14,9 +14,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * ChatRoom にメッセージを INSERT し、送信者の既読時刻を更新したうえで Broadcast を発火する Action。
+use App\Services\NotificationDispatcher;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ChatRoom にメッセージを INSERT し、送信者の既読時刻を更新したうえで Broadcast と通知を発火する Action。
  */
 final class StoreMessageAction
 {
+    public function __construct(
+        private readonly NotificationDispatcher $dispatcher,
+    ) {}
+
     /**
      * @param array{body: string} $validated
      */
@@ -47,6 +56,15 @@ final class StoreMessageAction
                             $member->user->notify(new ChatMessageReceivedNotification($loadedMessage));
                         }
                     });
+            $recipients = $room->members()->with('user')->get()->pluck('user')->filter();
+            $this->dispatcher->send(
+                $recipients,
+                new ChatMessageReceivedNotification($message->loadMissing('sender')),
+                $sender,
+            );
+
+            DB::afterCommit(function () use ($message): void {
+                broadcast(new ChatMessageSent($message->load('sender')))->toOthers();
             });
 
             return $message;
