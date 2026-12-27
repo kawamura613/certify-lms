@@ -21,6 +21,7 @@ use App\Models\Meeting;
 use App\Models\MeetingMemo;
 use App\Models\User;
 use App\Services\CoachMeetingLoadService;
+use App\Services\GoogleCalendarService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
 use App\UseCases\MeetingQuota\ConsumeQuotaAction;
@@ -213,6 +214,11 @@ class MeetingController extends Controller
             $transaction = ($consumeAction)($student, $meeting->id);
             $meeting->update(['meeting_quota_transaction_id' => $transaction->id]);
 
+            $eventId = app(GoogleCalendarService::class)->createMeetingEvent($meeting);
+            if ($eventId !== null) {
+                $meeting->update(['google_calendar_event_id' => $eventId]);
+            }
+
             return $meeting->fresh();
         });
 
@@ -248,6 +254,8 @@ class MeetingController extends Controller
                 'canceled_by_user_id' => $actor->id,
                 'canceled_at' => now(),
             ]);
+
+            app(GoogleCalendarService::class)->deleteMeetingEvent($locked);
         });
 
         return redirect()
