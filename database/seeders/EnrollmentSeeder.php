@@ -14,6 +14,7 @@ use App\Models\Certification;
 use App\Models\Enrollment;
 use App\Models\EnrollmentStatusLog;
 use App\Models\User;
+use App\Services\CertificatePdfService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -51,8 +52,6 @@ final class EnrollmentSeeder extends Seeder
         }
 
         $fixedStudent = User::query()->where('email', 'student@certify-lms.test')->first();
-        // UserSeeder で投入される in_progress 受講生 demo の件数(8 件)に合わせて取得。
-        // 固定 student と面談残数 0 の固定 student は別ハンドリングするので whereNotIn で除外し、残り 8 件を循環パターンに割当てる。
         $demoStudents = User::query()
             ->where('role', UserRole::Student->value)
             ->where('status', UserStatus::InProgress->value)
@@ -77,11 +76,6 @@ final class EnrollmentSeeder extends Seeder
     }
 
     /**
-     * 面談残数 0 の受講生を公開資格 1 件に learning で登録する。
-     *
-     * 面談予約画面は学習中の受講登録を前提とするため、残数 0 での予約拒否を実機確認できるよう
-     * 受講登録を 1 件用意する(面談回数の消化は MentoringSeeder が行う)。
-     *
      * @param Collection<int, Certification> $publishedCerts
      */
     private function enrollNoQuotaStudent($publishedCerts): void
@@ -118,11 +112,6 @@ final class EnrollmentSeeder extends Seeder
     }
 
     /**
-     * 固定 student に published 資格 4 件を learning で登録し、1 件目に個人目標 + 各件にコーチメモを添える。
-     *
-     * 4 件にするのは、ダッシュボードの合格可能性バンド(safe / warning / danger / データ不足)を 1 画面で
-     * 網羅させるため(各 Enrollment の模試スコアは MockExamSeeder が帯ごとに作り分ける)。
-     *
      * @param Collection<int, Certification> $publishedCerts
      */
     private function enrollFixedStudent(User $student, $publishedCerts, ?User $admin): void
@@ -156,8 +145,6 @@ final class EnrollmentSeeder extends Seeder
     }
 
     /**
-     * demo 受講生に対し各 status を網羅した受講登録を投入する(admin の status フィルタ・状態遷移ボタンの実機確認用)。
-     *
      * @param Collection<int, User> $demoStudents
      * @param Collection<int, Certification> $publishedCerts
      */
@@ -241,8 +228,6 @@ final class EnrollmentSeeder extends Seeder
 
     /**
      * passed Enrollment に対し、修了証(`certificates`)行を INSERT し PDF 実体も生成する。
-     *
-     * 受講生 enrollments.show の「修了済み → PDF DL リンク」と修了証 DL の実機確認用。
      */
     private function issueCertificate(Enrollment $enrollment, ?Carbon $passedAt): void
     {
@@ -255,5 +240,7 @@ final class EnrollmentSeeder extends Seeder
             ->create([
                 'issued_at' => $passedAt ?? now(),
             ]);
+
+        app(CertificatePdfService::class)->generateAndStore($certificate);
     }
 }

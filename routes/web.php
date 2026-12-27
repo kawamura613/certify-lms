@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminQaReplyController;
 use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\BrowseController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CertificationCatalogController;
 use App\Http\Controllers\CertificationCategoryController;
 use App\Http\Controllers\CertificationCoachAssignmentController;
@@ -110,6 +111,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('avatar', [SettingsAvatarController::class, 'destroy'])->name('avatar.destroy');
         Route::put('password', [SettingsPasswordController::class, 'update'])->name('password.update');
     });
+    Route::get('certificates/{certificate}/download', [CertificateController::class, 'download'])
+        ->name('certificates.download');
 });
 
 // ============================================================
