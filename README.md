@@ -143,3 +143,5 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 - `PUSHER_*` — チャットのリアルタイム配信に使用します。有効にする場合は Pusher のキーを取得して設定し、`BROADCAST_DRIVER=pusher` に変更してください。未設定（既定の `BROADCAST_DRIVER=log`）でもメッセージの送受信自体は動作し、相手画面へのリアルタイム反映のみ行われません
 
 新しい環境変数やセットアップ手順を追加した場合は、`.env.example` と本 README に追記し、チームの誰でも環境を再現できる状態を保ってください。
+
+- STRIPE_KEY / STRIPE_SECRET / STRIPE_WEBHOOK_SECRET — 追加面談パック購入（Stripe Checkout / Webhook）に使用します。ローカルで Webhook 受信を試す場合は Stripe CLI で `stripe listen --forward-to localhost:8000/webhooks/stripe` を起動し、出力された `whsec_...` を `STRIPE_WEBHOOK_SECRET` に設定してください
