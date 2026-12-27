@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminAnnouncementController;
 use App\Http\Controllers\AdminMeetingPackController;
 use App\Http\Controllers\AdminQaBoardController;
 use App\Http\Controllers\AdminQaReplyController;
@@ -200,6 +201,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::post('enrollments/{enrollment}/fail', [EnrollmentManagementController::class, 'fail'])
         ->name('admin.enrollments.fail');
 
+    // 管理者お知らせ配信（不可逆：一覧 / 作成 / 配信実行 / 詳細のみ）
+    Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('admin.announcements.index');
+    Route::get('announcements/create', [AdminAnnouncementController::class, 'create'])->name('admin.announcements.create');
+    Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('admin.announcements.store');
+    Route::get('announcements/{announcement}', [AdminAnnouncementController::class, 'show'])->name('admin.announcements.show');
     // 面談パックマスタ管理（admin のみ）
     Route::resource('meeting-packs', AdminMeetingPackController::class)
         ->parameters(['meeting-packs' => 'plan'])
@@ -522,6 +528,7 @@ Route::middleware(['auth', 'role:admin'])
 
 // ============================================================
 // 受講生・コーチ共有 — 通知一覧 / 既読化
+// 受講生・コーチ共有 — 通知一覧 / 既読化 / 詳細閲覧
 // ============================================================
 Route::middleware(['auth', 'role:student,coach'])
     ->prefix('notifications')
@@ -531,6 +538,9 @@ Route::middleware(['auth', 'role:student,coach'])
         Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
         Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
     });
+        Route::get('{notification}', [NotificationController::class, 'show'])->name('show');
+    });
+
 // 受講生専用 — 個人学習目標（CRUD / 達成マーク・解除）
 // ============================================================
 Route::middleware(['auth', 'active-learning'])->group(function () {
