@@ -52,6 +52,7 @@ use App\Http\Controllers\Settings\AvailabilityController as SettingsAvailability
 use App\Http\Controllers\Settings\AvatarController as SettingsAvatarController;
 use App\Http\Controllers\Settings\PasswordController as SettingsPasswordController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
+use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Settings\SettingsDefaultEnrollmentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WeakDrillController;
@@ -633,4 +634,13 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('{thread}', [QaThreadController::class, 'show'])->name('show');
         Route::delete('{thread}', [QaThreadController::class, 'destroy'])->name('destroy');
         Route::delete('{thread}/replies/{reply}', [QaReplyController::class, 'destroy'])->name('replies.destroy');
+// コーチ専用 — Google カレンダー連携
+// ============================================================
+Route::middleware(['auth', 'role:coach'])
+    ->prefix('settings/google-calendar')
+    ->name('settings.google-calendar.')
+    ->group(function () {
+        Route::get('connect', [GoogleCalendarController::class, 'redirect'])->name('redirect');
+        Route::get('callback', [GoogleCalendarController::class, 'callback'])->name('callback');
+        Route::delete('/', [GoogleCalendarController::class, 'destroy'])->name('destroy');
     });

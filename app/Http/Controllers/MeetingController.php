@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Notifications\MeetingCanceledNotification;
 use App\Notifications\MeetingReservedNotification;
 use App\Services\CoachMeetingLoadService;
+use App\Services\GoogleCalendarService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
 use App\Services\NotificationDispatcher;
@@ -161,6 +162,12 @@ class MeetingController extends Controller
             }
 
             return $fresh;
+            $eventId = app(GoogleCalendarService::class)->createMeetingEvent($meeting);
+            if ($eventId !== null) {
+                $meeting->update(['google_calendar_event_id' => $eventId]);
+            }
+
+            return $meeting->fresh();
         });
     public function store(Enrollment $enrollment, StoreRequest $request, StoreAction $action): RedirectResponse
     {
@@ -206,6 +213,7 @@ class MeetingController extends Controller
                     $recipient,
                 ], new MeetingCanceledNotification($locked, $actor), $actor);
             }
+            app(GoogleCalendarService::class)->deleteMeetingEvent($locked);
         });
         $action($meeting, auth()->user());
 
