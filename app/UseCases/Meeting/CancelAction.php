@@ -36,9 +36,7 @@ final class CancelAction
                 'canceled_at' => now(),
             ]);
 
-            if ($locked->meeting_quota_transaction_id !== null) {
-                ($this->refundAction)($locked->student, $locked->id);
-            }
+            ($this->refundAction)($locked->student, $locked->id);
 
             return $locked->fresh();
         });
