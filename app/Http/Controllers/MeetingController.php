@@ -20,6 +20,8 @@ use App\Models\Enrollment;
 use App\Models\Meeting;
 use App\Models\MeetingMemo;
 use App\Models\User;
+use App\Notifications\MeetingCanceledNotification;
+use App\Notifications\MeetingReservedNotification;
 use App\Services\CoachMeetingLoadService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
@@ -207,6 +209,11 @@ class MeetingController extends Controller
             return $meeting->fresh();
         });
 
+        $meeting->loadMissing(['coach', 'student', 'enrollment.certification']);
+        if ($meeting->coach?->canReceiveStandardNotification()) {
+            $meeting->coach->notify(new MeetingReservedNotification($meeting));
+        }
+
         return redirect()
             ->route('meetings.show', $meeting)
             ->with('success', '面談を予約しました。');
@@ -242,6 +249,12 @@ class MeetingController extends Controller
 
             ($refundAction)($locked->student, $locked->id);
         });
+
+        $meeting->refresh()->loadMissing(['coach', 'student', 'enrollment.certification']);
+        $recipient = $actor->id === $meeting->student_id ? $meeting->coach : $meeting->student;
+        if ($recipient?->canReceiveStandardNotification()) {
+            $recipient->notify(new MeetingCanceledNotification($meeting, $actor));
+        }
 
         return redirect()
             ->route('meetings.show', $meeting)
