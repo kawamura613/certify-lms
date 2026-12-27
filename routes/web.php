@@ -25,6 +25,7 @@ use App\Http\Controllers\EnrollmentNoteController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LearningHourTargetController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\MeetingQuotaCheckoutController;
 use App\Http\Controllers\MeetingQuotaHistoryController;
 use App\Http\Controllers\MockExamAnswerController;
 use App\Http\Controllers\MockExamCatalogController;
@@ -55,6 +56,7 @@ use App\Http\Controllers\Settings\PasswordController as SettingsPasswordControll
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
 use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Settings\SettingsDefaultEnrollmentController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WeakDrillController;
 use App\Http\Controllers\WeakDrillResultController;
@@ -657,3 +659,19 @@ Route::middleware(['auth', 'role:student', 'active-learning'])
         Route::delete('conversations/{conversation}', [AiChatController::class, 'destroy'])->name('conversations.destroy');
         Route::post('conversations/{conversation}/messages', [AiChatController::class, 'storeMessage'])->name('conversations.messages.store');
     });
+// 受講生（学習中）専用 — 追加面談パック購入（Stripe Checkout）
+// ============================================================
+Route::middleware(['auth', 'role:student', 'active-learning'])
+    ->prefix('meeting-quota')
+    ->name('meeting-quota.')
+    ->group(function () {
+        Route::get('checkout', [MeetingQuotaCheckoutController::class, 'index'])->name('checkout');
+        Route::post('checkout', [MeetingQuotaCheckoutController::class, 'store'])->name('checkout.create');
+        Route::get('success', [MeetingQuotaCheckoutController::class, 'success'])->name('success');
+    });
+
+// ============================================================
+// 外部公開窓口 — Stripe Webhook（署名検証のみ）
+// ============================================================
+Route::post('webhooks/stripe', [StripeWebhookController::class, 'handle'])
+    ->name('webhooks.stripe');
