@@ -143,3 +143,10 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 - `PUSHER_*` — チャットのリアルタイム配信に使用します。有効にする場合は Pusher のキーを取得して設定し、`BROADCAST_DRIVER=pusher` に変更してください。未設定（既定の `BROADCAST_DRIVER=log`）でもメッセージの送受信自体は動作し、相手画面へのリアルタイム反映のみ行われません
 
 新しい環境変数やセットアップ手順を追加した場合は、`.env.example` と本 README に追記し、チームの誰でも環境を再現できる状態を保ってください。
+
+
+## 非同期キュー（通知・メール配信）の運用
+
+- キュー worker の起動: `sail artisan queue:work --tries=3`
+- 失敗ジョブの確認: `sail artisan queue:failed`
+- 失敗ジョブの再投入: `sail artisan queue:retry all`

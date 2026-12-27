@@ -6,14 +6,25 @@ namespace App\Notifications;
 
 use App\Models\Announcement;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class AdminAnnouncementNotification extends Notification
+class AdminAnnouncementNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly Announcement $announcement) {}
+    public int $tries = 3;
+
+    /**
+     * @var array<int, int>
+     */
+    public array $backoff = [10, 30, 60];
+
+    public function __construct(public readonly Announcement $announcement)
+    {
+        $this->afterCommit();
+    }
 
     /**
      * @return array<int, string>
