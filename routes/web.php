@@ -649,6 +649,9 @@ Route::middleware(['auth', 'role:coach'])
         Route::get('connect', [GoogleCalendarController::class, 'redirect'])->name('redirect');
         Route::get('callback', [GoogleCalendarController::class, 'callback'])->name('callback');
         Route::delete('/', [GoogleCalendarController::class, 'destroy'])->name('destroy');
+    });
+
+// ============================================================
 // 受講生（学習中）専用 — AI 相談チャットボット
 // ============================================================
 Route::middleware(['auth', 'role:student', 'active-learning'])

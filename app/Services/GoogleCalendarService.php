@@ -26,7 +26,7 @@ class GoogleCalendarService
 
     public function createAuthUrl(string $state): string
     {
-        $client = $this->makeClient();
+        $client = $this->newGoogleClient();
         $client->setState($state);
 
         return $client->createAuthUrl();
@@ -37,7 +37,7 @@ class GoogleCalendarService
      */
     public function exchangeCode(string $code): array
     {
-        $client = $this->makeClient();
+        $client = $this->newGoogleClient();
         $token = $client->fetchAccessTokenWithAuthCode($code);
 
         if (isset($token['error'])) {
@@ -48,9 +48,6 @@ class GoogleCalendarService
     }
 
     /**
-     * 連携済コーチについて、指定日の Google カレンダー上で予定が入っている 60 分スロット開始時刻('H:i')配列を返す。
-     * 未連携・設定未入力・API 障害時は空配列へフォールバックする。
-     *
      * @return array<int, string>
      */
     public function busySlotKeysForDate(User $coach, Carbon $date): array
@@ -104,10 +101,6 @@ class GoogleCalendarService
         }
     }
 
-    /**
-     * 連携済コーチの Google カレンダーに面談予定を登録し、作成されたイベント ID を返す。
-     * 未連携・設定未入力・API 障害時は null へフォールバックする。
-     */
     public function createMeetingEvent(Meeting $meeting): ?string
     {
         $meeting->loadMissing(['coach.googleCredential', 'student', 'enrollment.certification']);
@@ -154,10 +147,6 @@ class GoogleCalendarService
         }
     }
 
-    /**
-     * 連携済コーチの Google カレンダーから面談予定を削除する。
-     * 未連携・イベント ID 未保持・API 障害時は例外を握りつぶす。
-     */
     public function deleteMeetingEvent(Meeting $meeting): void
     {
         if (empty($meeting->google_calendar_event_id) || ! $this->isConfigured()) {
@@ -183,7 +172,7 @@ class GoogleCalendarService
         }
     }
 
-    private function makeClient(): GoogleClient
+    protected function newGoogleClient(): GoogleClient
     {
         $client = new GoogleClient;
         $client->setClientId((string) config('services.google.client_id'));
@@ -196,9 +185,14 @@ class GoogleCalendarService
         return $client;
     }
 
+    protected function newGoogleCalendar(GoogleClient $client): GoogleCalendar
+    {
+        return new GoogleCalendar($client);
+    }
+
     private function makeCalendarForCredential(GoogleCredential $credential): GoogleCalendar
     {
-        $client = $this->makeClient();
+        $client = $this->newGoogleClient();
         $client->setAccessToken([
             'access_token' => $credential->access_token,
             'refresh_token' => $credential->refresh_token,
@@ -207,16 +201,15 @@ class GoogleCalendarService
         if ($credential->isExpired() && ! empty($credential->refresh_token)) {
             $newToken = $client->fetchAccessTokenWithRefreshToken($credential->refresh_token);
             if (! isset($newToken['error']) && isset($newToken['access_token'])) {
-
                 $credential->update([
                     'access_token' => $newToken['access_token'],
                     'expires_at' => isset($newToken['expires_in'])
-                    ? now()->addSeconds((int) $newToken['expires_in'])
-                    : $credential->expires_at,
+                        ? now()->addSeconds((int) $newToken['expires_in'])
+                        : $credential->expires_at,
                 ]);
             }
         }
 
-        return new GoogleCalendar($client);
+        return $this->newGoogleCalendar($client);
     }
 }
